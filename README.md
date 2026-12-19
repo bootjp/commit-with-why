@@ -64,7 +64,9 @@ Use `--local` instead of `--global` to set the alias for just the current reposi
 
 ## Output language
 
-`en` and `ja` control the tool's prompts and the reason proposed by AI. A reason you type and a quoted source passage are not translated.
+With `en`, prompts and the final commit message are in English. If you type a reason containing Japanese or other CJK text, Codex or Claude can translate **only what you typed**, after a separate opt-in; the translation is shown before you commit. Decline, or select `--provider=manual`, to enter English yourself without a translation request. This check catches clear script mismatches, not all non-English writing. Under `ja`, AI suggestions use Japanese and manual wording is kept as typed.
+
+Quoted evidence remains in its original language.
 
 | Priority | Configuration |
 |---:|---|
