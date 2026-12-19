@@ -10,19 +10,19 @@ Git already shows what changed. This Go CLI asks for the reason before creating 
 
 Requirements: Git and Go 1.21 or later. A provider is **not** required for manual mode.
 
-From the directory containing this source:
+From the source directory, run these commands in a shell on macOS or Linux:
 
 ```sh
-go build -trimpath -o git-commit-with-why .
 mkdir -p "$HOME/.local/bin"
-install -m 755 git-commit-with-why "$HOME/.local/bin/git-commit-with-why"
+GOBIN="$HOME/.local/bin" go install -trimpath .
 export PATH="$HOME/.local/bin:$PATH"
+git commit-with-why -h
 ```
 
 The Go module is `commit-with-why`. If you still use `git whycommit` locally, you can install the same binary under its old name as a compatibility alias:
 
 ```sh
-install -m 755 git-commit-with-why "$HOME/.local/bin/git-whycommit"
+install -m 755 "$HOME/.local/bin/git-commit-with-why" "$HOME/.local/bin/git-whycommit"
 ```
 
 In a Git working tree with a change you can experiment with:
@@ -45,11 +45,11 @@ With nothing staged, select files or directories to preview the staging list. Th
 
 **1. Choose what goes in.** If anything is staged, only the staged changes are considered. If the index is empty of changes, use the checkbox tree. Up/Down moves, Left/Right collapses or expands without selecting, Space toggles a file or all changed files under a directory, and Enter reviews the selection. Expand a directory and tick only the files you want, or tick the whole directory and untick individual files; `[-]` indicates a partial selection. Press `q` to cancel. Non-interactive input and terminals that cannot show the tree keep the numbered selector (e.g. `1,4,6`). Only the listed changed files are eligible; ignored paths and submodule changes are not picked up by the selector. Review the expanded file list before staging. Use `git add -p` yourself to select part of a file.
 
-**2. Confirm why.** Examples of eligible files are `docs/adr/retries.md` and `docs/design/cache.md` when they are **changed and staged in this commit**. To use an AI provider, you must confirm sending the staged diff and the selected design documents. The tool checks that the quoted text actually appears in the staged document, then asks you to accept the reason, replace it, or cancel. A matching quote does not prove the reason applies; that is your judgment. Unstaged and untracked content is not provided to the model.
+**2. Confirm why.** Examples of eligible files are `docs/adr/retries.md` and `docs/design/cache.md` when they are **changed and staged in this commit**. To use an AI provider, you must approve sending the staged diff and the full staged text of the automatically detected design documents. The tool checks that the quoted text appears in the staged document, then asks you to accept the reason, replace it, or cancel. Review the quote and decide whether it explains the change.
 
 **3. Commit or cancel.** Review the proposed message and confirm. Example: `Prevent retries from charging the same order twice.` The tool runs the ordinary `git commit` flow, retaining your commit hooks and signing settings. It never pushes. If you cancel at this point, files you explicitly agreed to stage remain staged.
 
-With changes already staged, `--dry-run` prevents a commit but **does not** disable a provider call you explicitly authorize. Use the manual provider for an offline preview. Provider integration is tested with mocks; live service behavior can depend on your local CLI and login.
+With changes already staged, `--dry-run` prevents a commit. It can still call a provider if you explicitly authorize it. Use the manual provider for an offline preview. The integration tests use mock provider responses. Live provider calls depend on your CLI and account settings. Consult the provider's data handling and retention policies before approving a request.
 
 ## Optional shorthand: `git w commit`
 
@@ -95,7 +95,8 @@ These comparisons describe documented workflows, not a feature benchmark.
 
 - This is not a secret scanner. Review what you stage before granting provider access. Oversized or unreadable AI context falls back to manual input.
 - The tool rechecks HEAD and the staged index before committing. Do not edit the same index or run another commit concurrently; the final comparison is not an atomic transaction with `git commit`.
-- It does not rewrite history, push, enforce Conventional Commits, or guarantee AI accuracy. The local staging and commit workflows were tested on macOS.
+- The local staging and commit workflows were tested on macOS. Linux and Windows were cross-built, with runtime behavior still unverified.
+- The tool creates local commits and leaves publishing to you. Evaluate each AI suggestion before accepting it.
 
 ## Development
 
@@ -103,4 +104,8 @@ These comparisons describe documented workflows, not a feature benchmark.
 go test ./...
 go vet ./...
 ```
+
+## License
+
+[MIT](LICENSE)
 

@@ -4,19 +4,19 @@
 
 ## 使い方
 
-Git、Go 1.21 以降を用意し、このソースのディレクトリでインストールします。
+Git と Go 1.21 以降を用意します。macOS または Linux のシェルで、ソースのディレクトリから実行します。
 
 ```sh
-go build -o git-commit-with-why .
 mkdir -p "$HOME/.local/bin"
-install -m 755 git-commit-with-why "$HOME/.local/bin/git-commit-with-why"
+GOBIN="$HOME/.local/bin" go install -trimpath .
 export PATH="$HOME/.local/bin:$PATH"
+git commit-with-why -h
 ```
 
 Go モジュール名は `commit-with-why` です。従来の `git whycommit` もローカルで使い続けたい場合は、同じバイナリを互換名で追加できます。
 
 ```sh
-install -m 755 git-commit-with-why "$HOME/.local/bin/git-whycommit"
+install -m 755 "$HOME/.local/bin/git-commit-with-why" "$HOME/.local/bin/git-whycommit"
 ```
 
 作業リポジトリで実行します。ステージ済みの変更があれば、それだけが対象です。ステージが空なら、ステージ候補の選択画面を開きます。
@@ -75,7 +75,7 @@ mkdir -p "$config_dir"
 
 ## 対話例
 
-設計文書を含まない場合、AI は呼び出しません。理由のない差分から意図を作らず、人に聞きます。
+設計文書がない場合は、変更理由を手入力します。次は日本語設定での例です。
 
 ```text
 なぜこの変更が必要ですか？（困っていたこと・守りたい条件など。空欄で取消）
@@ -106,7 +106,7 @@ go test ./...
 go vet ./...
 ```
 
-外部サービスへの通信・認証が不要なテストを含みます。CLI の仕様: [Codex CLI](https://developers.openai.com/codex/cli/reference/)、[Claude Code CLI](https://code.claude.com/docs/en/cli-reference)。
+ステージ選択とコミットは macOS でテスト済みです。Linux と Windows はクロスビルドまで確認しています。プロバイダー応答にはモックを使うため、テストに外部サービスへの通信・認証は不要です。CLI の仕様: [Codex CLI](https://developers.openai.com/codex/cli/reference/)、[Claude Code CLI](https://code.claude.com/docs/en/cli-reference)。
 
 ## 関連ツールとの比較
 
@@ -114,3 +114,7 @@ go vet ./...
 - [aic](https://www.ai-commit.dev/docs/usage/) と [git-ai-commit](https://github.com/takai/git-ai-commit)：対話的なステージ選択や既存のAI CLI連携などが重なります。こちらはコミット理由を推測だけで補わず、根拠がなければ人に聞きます。
 - [git why](https://github.com/maledadams/git-why)：理由やプロンプトを Git trailer として残し、履歴から取り出すツールです。こちらはコミット前に本人の確認を取る段階に焦点を当てます。
 - [groktools/whycommit](https://github.com/groktools/whycommit)：別プロジェクトです。Gitのテンプレートとフックで Why 欄の記入を促します。
+
+## ライセンス
+
+[MIT](LICENSE)
