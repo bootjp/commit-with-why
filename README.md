@@ -62,13 +62,13 @@ To commit, run the same command without `--dry-run`. Enter the reason, then ente
 
 ## Use AI with a design document
 
-Stage a design document such as `docs/adr/retry.md` along with your changes. To use Codex, the default provider, sign in to its CLI and run:
+Stage a design document such as `docs/adr/retry.md` along with your changes. To use Codex, sign in to its CLI and run the following command.
 
 ```sh
-git commit-with-why
+git commit-with-why --provider=codex
 ```
 
-To use Claude Code, sign in to its CLI and run `git commit-with-why --provider=claude`.
+To use Claude Code, sign in to its CLI and run `git commit-with-why --provider=claude`. If you use the same provider regularly, [set it as your default](#default-provider).
 
 If you answer `y` at the send prompt, the tool sends the staged diff and the full staged text of matching documents to the selected provider. This also applies with `--dry-run`. Review the diff and documents for information you cannot share before approving the request.
 
@@ -102,6 +102,24 @@ If you already use `git whycommit`, you can also install the binary under that n
 ```sh
 install -m 755 "$HOME/.local/bin/git-commit-with-why" "$HOME/.local/bin/git-whycommit"
 ```
+
+## Default provider
+
+When you build from the current source, set your default with the Git config key `commit-with-why.provider`. The v0.1.0 binaries default to Codex. To change providers in v0.1.0, pass `--provider` each time you run the command.
+
+To use Claude Code by default across your repositories, run the following command.
+
+```sh
+git config --global commit-with-why.provider claude
+```
+
+To use manual entry in a particular repository, run the following command from that repository.
+
+```sh
+git config --local commit-with-why.provider manual
+```
+
+Accepted values are `codex`, `claude`, and `manual`. Repository settings take precedence over user-wide settings. The `--provider` flag overrides Git config for that run. If you leave both unset, Commit With Why uses `codex`. Choosing a provider in Git config still requires you to approve any request before data is sent.
 
 ## Output language
 

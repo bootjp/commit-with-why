@@ -62,13 +62,13 @@ git commit-with-why --provider=manual --dry-run
 
 ## AI で設計文書を参照する
 
-変更と一緒に `docs/adr/retry.md` などの設計文書をステージします。既定の Codex を使う場合は、ログインした状態で次のコマンドを実行します。
+変更と一緒に `docs/adr/retry.md` などの設計文書をステージします。Codex を使うには、Codex CLI にログインして次のコマンドを実行します。
 
 ```sh
-git commit-with-why
+git commit-with-why --provider=codex
 ```
 
-Claude Code を使う場合は、ログインしてから `git commit-with-why --provider=claude` を実行します。
+Claude Code を使う場合は、ログインしてから `git commit-with-why --provider=claude` を実行します。毎回同じプロバイダーを使うなら、[既定値を設定](#既定のプロバイダー)できます。
 
 送信の確認で `y` を選ぶと、ステージ済みの差分と該当するステージ済み文書の全文を選んだプロバイダーに渡します。`--dry-run` でも同意すれば送信します。承認する前に、差分や文書に外部へ出せない情報がないか確認してください。
 
@@ -102,6 +102,24 @@ git w commit --provider=manual --dry-run
 ```sh
 install -m 755 "$HOME/.local/bin/git-commit-with-why" "$HOME/.local/bin/git-whycommit"
 ```
+
+## 既定のプロバイダー
+
+現在のソースからビルドすると、Git の `commit-with-why.provider` で既定値を選べます。v0.1.0 の配布バイナリは既定で Codex を使います。v0.1.0 で切り替えるときは実行ごとに `--provider` を指定します。
+
+すべてのリポジトリで Claude Code を使う例です。
+
+```sh
+git config --global commit-with-why.provider claude
+```
+
+特定のリポジトリで手入力に切り替えるには、そのリポジトリで実行します。
+
+```sh
+git config --local commit-with-why.provider manual
+```
+
+指定できる値は `codex`、`claude`、`manual` です。リポジトリの設定はユーザー全体の設定より優先されます。実行時に `--provider` を指定すると、その回だけ Git の設定より優先されます。どれも指定していなければ `codex` を使います。Git の設定でプロバイダーを選んだ場合も、AI に送る前に同意を求めます。
 
 ## 出力言語
 

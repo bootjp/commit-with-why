@@ -148,6 +148,47 @@ func TestIndexDrift(t *testing.T) {
 	}
 }
 
+func TestDefaultProvider(t *testing.T) {
+	repo(t)
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(t.TempDir(), "gitconfig"))
+	put(t, ".commit-with-why.json", `{"language":"en"}`)
+	put(t, "docs/adr/retry.md", "Prevent duplicate charges on retry.\n")
+	gitTest(t, "add", "docs/adr/retry.md")
+
+	original := analyze
+	t.Cleanup(func() { analyze = original })
+	called := ""
+	analyze = func(provider, _ string) ([]byte, error) {
+		called = provider
+		return []byte(`{}`), nil
+	}
+	check := func(input, want string, args ...string) {
+		t.Helper()
+		called = ""
+		out, err := invoke(input, append([]string{"--dry-run"}, args...)...)
+		if err != nil || called != want || !strings.Contains(out, "Proposed commit message:") {
+			t.Fatalf("provider = %q, want %q: %v\n%s", called, want, err, out)
+		}
+	}
+	check("y\nPrevent duplicate charges\n", "codex")
+	gitTest(t, "config", "--global", "commit-with-why.provider", "claude")
+	check("y\nPrevent duplicate charges\n", "claude")
+	gitTest(t, "config", "--local", "commit-with-why.provider", "manual")
+	check("Prevent duplicate charges\n", "")
+	check("y\nPrevent duplicate charges\n", "codex", "--provider=codex")
+
+	gitTest(t, "config", "--local", "commit-with-why.provider", "invalid")
+	called = ""
+	if _, err := invoke("y\nPrevent duplicate charges\n", "--dry-run"); err == nil ||
+		!strings.Contains(err.Error(), "commit-with-why.provider") || called != "" {
+		t.Fatalf("invalid configuration reached provider %q: %v", called, err)
+	}
+	check("Prevent duplicate charges\n", "", "--provider=manual")
+	if _, err := invoke("Prevent duplicate charges\n", "--dry-run", "--provider="); err == nil {
+		t.Fatal("accepted an empty explicit provider")
+	}
+}
+
 func TestEnglishOutputAndStagingSelection(t *testing.T) {
 	repo(t)
 	put(t, ".commit-with-why.json", "{\"language\":\"en\"}")

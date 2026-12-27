@@ -71,7 +71,10 @@ func run(args []string, in io.Reader, out, errout io.Writer) (result error) {
 	}()
 	f := flag.NewFlagSet("git commit-with-why", flag.ContinueOnError)
 	f.SetOutput(errout)
-	provider := f.String("provider", "codex", "codex / claude / manual")
+	provider := f.String("provider", defaultProvider, tr(
+		"codex / claude / manual（既定は Git の commit-with-why.provider で変更できます）",
+		"codex / claude / manual (set commit-with-why.provider in Git config to change the default)",
+	))
 	dry := f.Bool("dry-run", false, tr("コミットせずにプレビュー（送信に同意するとAIを呼び出します）", "Preview without committing (AI may run with consent)"))
 	if e := f.Parse(args); e != nil {
 		return e
@@ -79,8 +82,24 @@ func run(args []string, in io.Reader, out, errout io.Writer) (result error) {
 	if f.NArg() != 0 {
 		return errors.New(tr("位置引数はありません", "positional arguments are not supported"))
 	}
+	explicitProvider := false
+	f.Visit(func(option *flag.Flag) {
+		if option.Name == "provider" {
+			explicitProvider = true
+		}
+	})
+	if !explicitProvider && rootErr == nil {
+		configured, err := loadDefaultProvider(root)
+		if err != nil {
+			return err
+		}
+		*provider = configured
+	}
 	if *provider != "codex" && *provider != "claude" && *provider != "manual" {
-		return errors.New(tr("provider は codex / claude / manual のいずれかです", "provider must be codex, claude, or manual"))
+		return errors.New(tr(
+			"--provider と Git の commit-with-why.provider には codex / claude / manual のいずれかを指定してください",
+			"Use codex, claude, or manual for --provider or the Git setting commit-with-why.provider",
+		))
 	}
 	if rootErr != nil {
 		return errors.New(tr("Git の作業ツリー内で実行してください", "Run this command inside a Git working tree."))

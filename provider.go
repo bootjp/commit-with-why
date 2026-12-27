@@ -13,10 +13,24 @@ import (
 )
 
 const (
-	aiTimeout     = 90 * time.Second
-	maxAIPrompt   = 128 << 10
-	maxAIResponse = 64 << 10
+	defaultProvider = "codex"
+	aiTimeout       = 90 * time.Second
+	maxAIPrompt     = 128 << 10
+	maxAIResponse   = 64 << 10
 )
+
+func loadDefaultProvider(root string) (string, error) {
+	const key = "commit-with-why.provider"
+	out, err := exec.Command("git", "-C", root, "config", "--get", key).Output()
+	if err == nil {
+		return strings.TrimSuffix(string(out), "\n"), nil
+	}
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
+		return defaultProvider, nil
+	}
+	return "", fmt.Errorf("read git config %s: %w", key, err)
+}
 
 func askAI(provider, prompt string) ([]byte, error) {
 	if len(prompt) > maxAIPrompt {
