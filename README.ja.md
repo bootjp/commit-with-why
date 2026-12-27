@@ -16,13 +16,25 @@ Commit With Why はコミット前に変更理由を尋ね、確認した理由�
 
 ### インストール
 
-Git と Go 1.21 以降が必要です。macOS または Linux のシェルで、ソースのディレクトリから実行します。
+Git と端末が必要です。[GitHub の最新リリース](https://github.com/bootjp/commit-with-why/releases/latest)から、お使いの環境に合うファイルをダウンロードします。ビルド済みのバイナリなので Go は不要です。
+
+| 環境 | ダウンロードするファイル |
+| --- | --- |
+| macOS（Apple シリコン） | `commit-with-why-macos-arm64.tar.gz` |
+| macOS（Intel） | `commit-with-why-macos-amd64.tar.gz` |
+| Linux（ARM64、aarch64） | `commit-with-why-linux-arm64.tar.gz` |
+| Linux（x86-64） | `commit-with-why-linux-amd64.tar.gz` |
+
+ダウンロードしたディレクトリで次のコマンドを実行します。例は Apple シリコン搭載 Mac の場合です。環境に合わせてファイル名を差し替えてください。
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-GOBIN="$HOME/.local/bin" go install -trimpath .
+tar -xzf commit-with-why-macos-arm64.tar.gz -C "$HOME/.local/bin" git-commit-with-why
 export PATH="$HOME/.local/bin:$PATH"
+git commit-with-why -h
 ```
+
+端末を開き直したときにコマンドが見つからなければ、`export PATH` の行をシェルの起動時に読み込む設定ファイルに追加してください。
 
 ### 変更理由をプレビューする
 
@@ -114,6 +126,18 @@ mkdir -p "$config_dir"
 - コミットには `git commit --cleanup=verbatim -F -` を使います。フックが拒否した場合はエラーで終了し、フックのスキップや再試行はしません。フックによる変更は通常の Git と同様です。
 
 ## 開発
+
+### ソースからビルドする
+
+Git と Go 1.21 以降を用意し、ソースのディレクトリから実行します。
+
+```sh
+mkdir -p "$HOME/.local/bin"
+GOBIN="$HOME/.local/bin" go install -trimpath .
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+### テスト
 
 ```sh
 go test ./...

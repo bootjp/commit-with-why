@@ -16,13 +16,25 @@ Prevent duplicate charges when retrying after a timeout
 
 ### Install
 
-You need Git and Go 1.21 or later. On macOS or Linux, run these commands from the source directory.
+You need Git and a terminal. Download the archive for your system from the [latest GitHub release](https://github.com/bootjp/commit-with-why/releases/latest). The prebuilt binary runs without Go.
+
+| System | Archive |
+| --- | --- |
+| macOS on Apple silicon | `commit-with-why-macos-arm64.tar.gz` |
+| macOS on Intel | `commit-with-why-macos-amd64.tar.gz` |
+| Linux on ARM64 (aarch64) | `commit-with-why-linux-arm64.tar.gz` |
+| Linux on x86-64 | `commit-with-why-linux-amd64.tar.gz` |
+
+From the download directory, run the following commands with the archive name for your system. This example uses macOS on Apple silicon.
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-GOBIN="$HOME/.local/bin" go install -trimpath .
+tar -xzf commit-with-why-macos-arm64.tar.gz -C "$HOME/.local/bin" git-commit-with-why
 export PATH="$HOME/.local/bin:$PATH"
+git commit-with-why -h
 ```
+
+If a new terminal cannot find the command, add the `export PATH` line to your shell startup file.
 
 ### Preview a commit message
 
@@ -114,6 +126,18 @@ mkdir -p "$config_dir"
 - The tool runs `git commit --cleanup=verbatim -F -`. If a hook refuses the commit, the command returns an error without skipping the hook or retrying. Changes made by hooks follow normal Git behavior.
 
 ## Development
+
+### Build from source
+
+With Git and Go 1.21 or later installed, run these commands from the source directory.
+
+```sh
+mkdir -p "$HOME/.local/bin"
+GOBIN="$HOME/.local/bin" go install -trimpath .
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+### Tests
 
 ```sh
 go test ./...
