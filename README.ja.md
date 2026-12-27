@@ -16,6 +16,18 @@ Commit With Why はコミット前に変更理由を尋ね、確認した理由�
 
 ### インストール
 
+#### macOS で Homebrew を使う
+
+Homebrew を使っている場合は、次のコマンドを実行します。Homebrew が Apple シリコンまたは Intel 用のビルド済みバイナリを選びます。CLI の実行には Git が必要です。
+
+```sh
+brew tap bootjp/commit-with-why https://github.com/bootjp/commit-with-why.git
+brew install bootjp/commit-with-why/commit-with-why
+git commit-with-why -h
+```
+
+#### macOS または Linux でバイナリをダウンロードする
+
 Git と端末が必要です。[GitHub の最新リリース](https://github.com/bootjp/commit-with-why/releases/latest)から、お使いの環境に合うファイルをダウンロードします。ビルド済みのバイナリなので Go は不要です。
 
 | 環境 | ダウンロードするファイル |

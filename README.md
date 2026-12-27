@@ -16,6 +16,18 @@ Prevent duplicate charges when retrying after a timeout
 
 ### Install
 
+#### Homebrew on macOS
+
+If you use Homebrew, run these commands. Homebrew selects the prebuilt binary for Apple silicon or Intel. You need Git to use the CLI.
+
+```sh
+brew tap bootjp/commit-with-why https://github.com/bootjp/commit-with-why.git
+brew install bootjp/commit-with-why/commit-with-why
+git commit-with-why -h
+```
+
+#### Download a binary on macOS or Linux
+
 You need Git and a terminal. Download the archive for your system from the [latest GitHub release](https://github.com/bootjp/commit-with-why/releases/latest). The prebuilt binary runs without Go.
 
 | System | Archive |
