@@ -105,7 +105,7 @@ install -m 755 "$HOME/.local/bin/git-commit-with-why" "$HOME/.local/bin/git-whyc
 
 ## Default provider
 
-When you build from the current source, set your default with the Git config key `commit-with-why.provider`. The v0.1.0 binaries default to Codex. To change providers in v0.1.0, pass `--provider` each time you run the command.
+Starting with v0.1.1, set your default with the Git config key `commit-with-why.provider`. With v0.1.0, use `--provider` to choose a provider for each run.
 
 To use Claude Code by default across your repositories, run the following command.
 

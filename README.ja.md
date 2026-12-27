@@ -105,7 +105,7 @@ install -m 755 "$HOME/.local/bin/git-commit-with-why" "$HOME/.local/bin/git-whyc
 
 ## 既定のプロバイダー
 
-現在のソースからビルドすると、Git の `commit-with-why.provider` で既定値を選べます。v0.1.0 の配布バイナリは既定で Codex を使います。v0.1.0 で切り替えるときは実行ごとに `--provider` を指定します。
+v0.1.1 から Git の `commit-with-why.provider` で既定値を選べます。v0.1.0 で切り替えるときは、実行ごとに `--provider` を指定します。
 
 すべてのリポジトリで Claude Code を使う例です。
 
