@@ -1,16 +1,12 @@
 # Commit With Why
 
-**A Git CLI that asks why before committing.**
-
-Git already shows what changed. This Go CLI asks for the reason before creating a local commit. If you include a design document in the staged changes, you can let Codex or Claude Code propose a reason and show the supporting quote. You decide whether it is right. Without a usable source, the tool asks you rather than guessing.
+Commit With Why is a small interactive CLI that records why a change was needed in its Git commit message. It uses only the Go standard library and honors your Git hooks and signing settings.
 
 [日本語](README.ja.md)
 
-## Quick start
+## Usage
 
-Requirements: Git and Go 1.21 or later. A provider is **not** required for manual mode.
-
-From the source directory, run these commands in a shell on macOS or Linux:
+You need Git and Go 1.21 or later. On macOS or Linux, run these commands from the source directory.
 
 ```sh
 mkdir -p "$HOME/.local/bin"
@@ -19,84 +15,97 @@ export PATH="$HOME/.local/bin:$PATH"
 git commit-with-why -h
 ```
 
-The Go module is `commit-with-why`. If you still use `git whycommit` locally, you can install the same binary under its old name as a compatibility alias:
+The Go module is `commit-with-why`. If you already use `git whycommit`, you can also install the binary under that name.
 
 ```sh
 install -m 755 "$HOME/.local/bin/git-commit-with-why" "$HOME/.local/bin/git-whycommit"
 ```
 
-In a Git working tree with a change you can experiment with:
+Run the tool in the repository where you want to commit. If you have staged changes, the tool uses only those changes. Otherwise, it opens a file selector.
 
 ```sh
-git commit-with-why --provider=manual --dry-run
+git add -p                                     # Optional: stage individual hunks
+git commit-with-why                             # Codex CLI
+git commit-with-why --provider=claude           # Claude Code CLI
+git commit-with-why --provider=manual           # Enter a reason locally
+git commit-with-why --dry-run                   # Preview; provider calls require consent
+git commit-with-why --provider=manual --dry-run # Offline preview
 ```
 
-With nothing staged, select files or directories to preview the staging list. The index is not changed. To preview a commit reason instead, stage an intended change first and run the same command again. Remove `--dry-run` when you want to stage and, after a separate confirmation, commit.
+The prompts run in your terminal. Commit With Why creates new commits. Use Git directly to pass options to `git commit`, amend a commit, or push.
 
-## Usage
+## Selecting files to stage
 
-| Command | What it does |
-|---|---|
-| `git commit-with-why` | Uses Codex when an eligible design document is staged and you approve sending the context. |
-| `git commit-with-why --provider=claude` | Same workflow using Claude Code. |
-| `git commit-with-why --provider=manual` | Ask for the reason without contacting an AI provider. |
-| `git commit-with-why --provider=manual --dry-run` | Preview without staging or committing and without contacting a provider. |
-| `git commit-with-why -h` | Show command options. |
+Use Up and Down to move, Left and Right to collapse and expand directories, and Space to toggle a checkbox. Press Enter to review the selection or `q` to cancel.
 
-**1. Choose what goes in.** If anything is staged, only the staged changes are considered. If the index is empty of changes, use the checkbox tree. Up/Down moves, Left/Right collapses or expands without selecting, Space toggles a file or all changed files under a directory, and Enter reviews the selection. Expand a directory and tick only the files you want, or tick the whole directory and untick individual files; `[-]` indicates a partial selection. Press `q` to cancel. Non-interactive input and terminals that cannot show the tree keep the numbered selector (e.g. `1,4,6`). Only the listed changed files are eligible; ignored paths and submodule changes are not picked up by the selector. Review the expanded file list before staging. Use `git add -p` yourself to select part of a file.
+Checking a directory selects all changed files under it. Expand a directory to check individual files, or uncheck files after selecting the entire directory. A partially selected directory shows `[-]`. When the tree is unavailable, such as with piped input, select by number, for example `1,4,6`.
 
-**2. Confirm why.** Examples of eligible files are `docs/adr/retries.md` and `docs/design/cache.md` when they are **changed and staged in this commit**. To use an AI provider, you must approve sending the staged diff and the full staged text of the automatically detected design documents. The tool checks that the quoted text appears in the staged document, then asks you to accept the reason, replace it, or cancel. Review the quote and decide whether it explains the change.
+The selector includes modified or deleted files and untracked files that Git does not ignore. Changes inside submodules are outside its scope. The CLI lists the selected files and stages them after you confirm. The files stay staged if you later cancel the commit.
 
-**3. Commit or cancel.** Review the proposed message and confirm. Example: `Prevent retries from charging the same order twice.` The tool runs the ordinary `git commit` flow, retaining your commit hooks and signing settings. It never pushes. If you cancel at this point, files you explicitly agreed to stage remain staged.
+`--dry-run` previews the operation before any commit is created. If there are no staged changes, it only lists the selected files. With staged changes, it can still contact an AI provider if you approve the request. For an offline preview, use `--provider=manual --dry-run`.
 
-With changes already staged, `--dry-run` prevents a commit. It can still call a provider if you explicitly authorize it. Use the manual provider for an offline preview. The integration tests use mock provider responses. Live provider calls depend on your CLI and account settings. Consult the provider's data handling and retention policies before approving a request.
+## The `git w commit` alias
 
-## Optional shorthand: `git w commit`
-
-Check whether `git config --show-origin --get alias.w` already returns an alias in your working repository before setting it. If the name is free:
+Run `git config --show-origin --get alias.w` in your working repository to check whether `w` is already set. If it is available, add the alias as follows.
 
 ```sh
 git config --global alias.w '!f() { if [ "${1-}" != commit ]; then printf "%s\n" "Usage: git w commit [options]" >&2; return 2; fi; shift; git commit-with-why "$@"; }; f'
 git w commit --provider=manual --dry-run
 ```
 
-Use `--local` instead of `--global` to set the alias for just the current repository. Quote any individual option value containing shell spaces, as you would with the full command.
+Use `--local` in place of `--global` to set the alias for the current repository only. Quote option values that contain spaces.
 
 ## Output language
 
-With `en`, prompts and the final commit message are in English. If you type a reason containing Japanese or other CJK text, Codex or Claude can translate **only what you typed**, after a separate opt-in; the translation is shown before you commit. Decline, or select `--provider=manual`, to enter English yourself without a translation request. This check catches clear script mismatches, not all non-English writing. Under `ja`, AI suggestions use Japanese and manual wording is kept as typed.
+With `en`, the prompts and final commit message are in English. If you enter a reason containing Japanese or other CJK characters, you can review an English translation after separately approving a request to Codex or Claude Code. The translation request includes only the reason you typed. If you decline or use `--provider=manual`, you can enter the reason again in English without contacting a provider. The check uses character scripts as a heuristic.
 
-Quoted evidence remains in its original language.
+With `ja`, AI suggestions are in Japanese and the tool uses manually entered reasons as written. Evidence quotes stay in their original language under either setting.
 
-| Priority | Configuration |
-|---:|---|
-| 1 | Personal override in the current repository: `git config --local commit-with-why.language en`. |
-| 2 | Shared repository setting in `.commit-with-why.json` at the Git root. This project ships with `{"language":"en"}`. |
-| 3 | User-wide config: `${XDG_CONFIG_HOME}/commit-with-why/config.json`, or `~/.config/commit-with-why/config.json` if XDG is unset. Example: `{"language":"ja"}`. |
-| 4 | Default: Japanese. |
+Settings are applied in this order.
 
-At each priority level, the new name takes precedence. If the new setting is absent at that level, the tool also checks the old key `whycommit.language`, repository file `.whycommit.json`, or user config `${XDG_CONFIG_HOME}/whycommit/config.json` (or `~/.config/whycommit/config.json`).
+1. To set your preference for the current repository, run `git config --local commit-with-why.language en` there. Git ordinarily stores this setting in `.git/config` outside the commit history. To clear it, run `git config --local --unset commit-with-why.language`.
+2. To share a setting with the team, put it in `.commit-with-why.json` at the repository root. This project uses `{"language":"en"}`.
+3. For a user-wide setting, use `${XDG_CONFIG_HOME}/commit-with-why/config.json`. If `XDG_CONFIG_HOME` is unset, use `~/.config/commit-with-why/config.json`. One example is `{"language":"ja"}`.
+4. The default is `ja`.
 
-Remove the new personal override with `git config --local --unset commit-with-why.language`. If you also set the old key, unset it to remove that fallback. The repository JSON config controls language only; it does not configure which commands run.
+At each level, the new name takes precedence. When it is absent, the tool checks the old key `whycommit.language`, the repository file `.whycommit.json`, or the user-wide file `${XDG_CONFIG_HOME}/whycommit/config.json`. If `XDG_CONFIG_HOME` is unset, the old user-wide file is `~/.config/whycommit/config.json`. To remove a local override entirely, also unset the old key if you set it before.
 
-## How it compares
+This example creates a user-wide configuration file.
 
-These comparisons describe documented workflows, not a feature benchmark.
+```sh
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/commit-with-why"
+mkdir -p "$config_dir"
+# For a new file only. If it already exists, edit language in place.
+(set -C; printf '%s\n' '{"language":"ja"}' > "$config_dir/config.json")
+```
 
-| Tool | What it is good at | How this project differs |
-|---|---|---|
-| [smartcommit](https://github.com/arpxspace/smartcommit) | Asks clarifying questions about the staged diff and writes Conventional Commits. | Closest to the human interview. This tool asks one direct question or presents a candidate grounded in a staged document and an exact quote. |
-| [aic](https://www.ai-commit.dev/docs/usage/) | Interactive staging, generated commit messages, and optional grouping into separate commits. | This tool is narrower: one commit, no AI-driven regrouping, and no inferred reason when evidence is missing. |
-| [git-ai-commit](https://github.com/takai/git-ai-commit) | Uses existing LLM CLIs, accepts extra context files, and supports layered configuration. | Instead of simply passing context to the generator, this tool checks the returned quote and asks the author to confirm the reason. |
-| [git why](https://github.com/maledadams/git-why) | Records a reason, prompt, or alternatives in Git trailers that can be queried later. | This tool focuses on collecting a human-confirmed reason **before** committing, not a trailer schema or history queries. |
-| [groktools/whycommit](https://github.com/groktools/whycommit) | An earlier, unrelated project that uses a commit template and hook to prompt for a Why section. | This tool adds interactive staging and optional evidence-backed suggestions. |
+## Example session
 
-## Limits
+If there is no eligible design document, enter the reason yourself. This example shows the English prompts.
 
-- This is not a secret scanner. Review what you stage before granting provider access. Oversized or unreadable AI context falls back to manual input.
-- The tool rechecks HEAD and the staged index before committing. Do not edit the same index or run another commit concurrently; the final comparison is not an atomic transaction with `git commit`.
-- The local staging and commit workflows were tested on macOS. Linux and Windows were cross-built, with runtime behavior still unverified.
-- The tool creates local commits and leaves publishing to you. Evaluate each AI suggestion before accepting it.
+```text
+Why is this change needed? (Describe the problem or constraint. Leave blank to cancel.)
+> Prevent duplicate charges when retrying after a timeout
+
+Proposed commit message:
+Prevent duplicate charges when retrying after a timeout
+
+Commit with this message? [y commit / e edit / Enter cancel]
+```
+
+If you stage an eligible design document such as an ADR, RFC, or spec, the tool asks for consent before sending data to the AI provider. When you answer `y`, it passes **the staged diff and the full staged text of the matching documents** to the selected CLI. The provider compares the diff with the documents and returns a proposed reason, the path to its source, and a quote.
+
+Commit With Why offers to accept the suggestion, enter your own reason, or cancel only after it finds the quote in the staged version of the cited file. Decide whether the quote explains the change. After accepting a suggestion, review and confirm the commit. The tool sends a reason you type to a provider only if you separately approve a translation request.
+
+You can enter a reason yourself if the provider is unavailable, it returns no evidence, the document is too large, or you decline to send the data. Use `--provider=manual` to skip the provider. Review the diff for secrets or information you cannot share, and decline the request if you find any.
+
+## Implementation and limits
+
+- Eligible document paths include `docs/adr/retry.md`, `docs/design/cache.md`, `RFC-storage.md`, and `設計.md`. See `designDoc` in [`git.go`](git.go) for the path rules. Only documents with staged changes can serve as evidence.
+- The tool reads the diff and documents from the Git index and object database. Documents must be regular files. An oversized diff, an unreadable document, missing evidence, or an invalid provider response leads to manual entry. The tool stops if it cannot verify the full set of changes, for example if the index exceeds its size limit.
+- The tool treats provider output as text and never executes it as a shell command, Git argument, or instruction. AI features use the Codex or Claude Code CLI with your account. Communication, billing, and data retention depend on the CLI and account settings.
+- On final confirmation, the tool rechecks HEAD, the branch, and the index. It cancels the commit if any of them changed. Git locks the index after this check, so avoid staging or committing concurrently in the same working tree.
+- The tool runs `git commit --cleanup=verbatim -F -`. If a hook refuses the commit, the command returns an error without skipping the hook or retrying. Changes made by hooks follow normal Git behavior.
 
 ## Development
 
@@ -105,7 +114,15 @@ go test ./...
 go vet ./...
 ```
 
+File selection and committing were tested on macOS. Linux and Windows have been cross-built. Tests use mock provider responses and run without external service access or authentication. See the [Codex CLI](https://developers.openai.com/codex/cli/reference/) and [Claude Code CLI](https://code.claude.com/docs/en/cli-reference) references for their interfaces.
+
+## Related tools
+
+- [smartcommit](https://github.com/arpxspace/smartcommit) asks the user about the staged diff and generates Conventional Commits. Commit With Why shows a quote from a design document staged with the changes and asks you to confirm the reason.
+- [aic](https://www.aic-commit.dev/docs/usage/) and [git-ai-commit](https://github.com/takai/git-ai-commit) cover overlapping workflows such as interactive staging or integration with existing AI CLIs. Commit With Why asks for a reason when it has no supporting evidence.
+- [git why](https://github.com/maledadams/git-why) records reasons and prompts in Git trailers for later retrieval. Commit With Why focuses on confirming the reason before the commit.
+- [groktools/whycommit](https://github.com/groktools/whycommit) is a separate project that prompts for a Why section using Git templates and hooks.
+
 ## License
 
 [MIT](LICENSE)
-
