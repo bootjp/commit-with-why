@@ -1,10 +1,20 @@
 # Commit With Why
 
-Commit With Why is a small interactive CLI that records why a change was needed in its Git commit message. It uses only the Go standard library and honors your Git hooks and signing settings.
+Commit With Why asks why a change was needed before you commit, then records the reason you confirm in the Git commit message.
+
+```text
+Why is this change needed? (Describe the problem or constraint. Leave blank to cancel.)
+> Prevent duplicate charges when retrying after a timeout
+
+Proposed commit message:
+Prevent duplicate charges when retrying after a timeout
+```
 
 [日本語](README.ja.md)
 
-## Usage
+## Quick start
+
+### Install
 
 You need Git and Go 1.21 or later. On macOS or Linux, run these commands from the source directory.
 
@@ -12,29 +22,39 @@ You need Git and Go 1.21 or later. On macOS or Linux, run these commands from th
 mkdir -p "$HOME/.local/bin"
 GOBIN="$HOME/.local/bin" go install -trimpath .
 export PATH="$HOME/.local/bin:$PATH"
-git commit-with-why -h
 ```
 
-The Go module is `commit-with-why`. If you already use `git whycommit`, you can also install the binary under that name.
+### Preview a commit message
+
+Stage at least one change in a Git repository, then run:
 
 ```sh
-install -m 755 "$HOME/.local/bin/git-commit-with-why" "$HOME/.local/bin/git-whycommit"
+git commit-with-why --provider=manual --dry-run
 ```
 
-Run the tool in the repository where you want to commit. If you have staged changes, the tool uses only those changes. Otherwise, it opens a file selector.
+Enter a reason to see the proposed commit message, as in the example above. This command runs locally and leaves the changes staged. If you start with no staged changes, the command previews your file selection and exits.
+
+To commit, run the same command without `--dry-run`. Enter the reason, then enter `y` at the final confirmation. Enter `e` to edit the reason or press Enter on an empty line to cancel.
+
+## Use AI with a design document
+
+Stage a design document such as `docs/adr/retry.md` along with your changes. To use Codex, the default provider, sign in to its CLI and run:
 
 ```sh
-git add -p                                     # Optional: stage individual hunks
-git commit-with-why                             # Codex CLI
-git commit-with-why --provider=claude           # Claude Code CLI
-git commit-with-why --provider=manual           # Enter a reason locally
-git commit-with-why --dry-run                   # Preview; provider calls require consent
-git commit-with-why --provider=manual --dry-run # Offline preview
+git commit-with-why
 ```
 
-The prompts run in your terminal. Commit With Why creates new commits. Use Git directly to pass options to `git commit`, amend a commit, or push.
+To use Claude Code, sign in to its CLI and run `git commit-with-why --provider=claude`.
+
+If you answer `y` at the send prompt, the tool sends the staged diff and the full staged text of matching documents to the selected provider. This also applies with `--dry-run`. Review the diff and documents for information you cannot share before approving the request.
+
+The tool checks that the quote appears in the staged version of the document. If it finds a match, review the proposed reason and quote, then choose whether to accept it, enter your own reason, or cancel. Decide whether the quote explains the change. Even if you accept the reason, the commit still requires a final confirmation.
+
+If you decline to send the data, the tool asks you to enter a reason yourself. It does the same if the provider is unavailable, supplies no evidence, or the document is too large. When the output language is English, translating a reason you typed requires separate consent. The translation request includes only the reason you entered.
 
 ## Selecting files to stage
+
+If you have staged changes, the tool uses only those changes. To stage individual hunks, run `git add -p` first. If you have no staged changes, the tool opens a file selector.
 
 Use Up and Down to move, Left and Right to collapse and expand directories, and Space to toggle a checkbox. Press Enter to review the selection or `q` to cancel.
 
@@ -42,9 +62,7 @@ Checking a directory selects all changed files under it. Expand a directory to c
 
 The selector includes modified or deleted files and untracked files that Git does not ignore. Changes inside submodules are outside its scope. The CLI lists the selected files and stages them after you confirm. The files stay staged if you later cancel the commit.
 
-`--dry-run` previews the operation before any commit is created. If there are no staged changes, it only lists the selected files. With staged changes, it can still contact an AI provider if you approve the request. For an offline preview, use `--provider=manual --dry-run`.
-
-## The `git w commit` alias
+## Optional alias and old command name
 
 Run `git config --show-origin --get alias.w` in your working repository to check whether `w` is already set. If it is available, add the alias as follows.
 
@@ -54,6 +72,12 @@ git w commit --provider=manual --dry-run
 ```
 
 Use `--local` in place of `--global` to set the alias for the current repository only. Quote option values that contain spaces.
+
+If you already use `git whycommit`, you can also install the binary under that name.
+
+```sh
+install -m 755 "$HOME/.local/bin/git-commit-with-why" "$HOME/.local/bin/git-whycommit"
+```
 
 ## Output language
 
@@ -79,28 +103,10 @@ mkdir -p "$config_dir"
 (set -C; printf '%s\n' '{"language":"ja"}' > "$config_dir/config.json")
 ```
 
-## Example session
-
-If there is no eligible design document, enter the reason yourself. This example shows the English prompts.
-
-```text
-Why is this change needed? (Describe the problem or constraint. Leave blank to cancel.)
-> Prevent duplicate charges when retrying after a timeout
-
-Proposed commit message:
-Prevent duplicate charges when retrying after a timeout
-
-Commit with this message? [y commit / e edit / Enter cancel]
-```
-
-If you stage an eligible design document such as an ADR, RFC, or spec, the tool asks for consent before sending data to the AI provider. When you answer `y`, it passes **the staged diff and the full staged text of the matching documents** to the selected CLI. The provider compares the diff with the documents and returns a proposed reason, the path to its source, and a quote.
-
-Commit With Why offers to accept the suggestion, enter your own reason, or cancel only after it finds the quote in the staged version of the cited file. Decide whether the quote explains the change. After accepting a suggestion, review and confirm the commit. The tool sends a reason you type to a provider only if you separately approve a translation request.
-
-You can enter a reason yourself if the provider is unavailable, it returns no evidence, the document is too large, or you decline to send the data. Use `--provider=manual` to skip the provider. Review the diff for secrets or information you cannot share, and decline the request if you find any.
-
 ## Implementation and limits
 
+- The Go module is `commit-with-why`. The implementation uses only the Go standard library.
+- New commits honor your Git hooks and signing settings. Use Git directly to amend a commit, push, or pass options to `git commit`. To see this CLI's options, run `git commit-with-why -h`.
 - Eligible document paths include `docs/adr/retry.md`, `docs/design/cache.md`, `RFC-storage.md`, and `設計.md`. See `designDoc` in [`git.go`](git.go) for the path rules. Only documents with staged changes can serve as evidence.
 - The tool reads the diff and documents from the Git index and object database. Documents must be regular files. An oversized diff, an unreadable document, missing evidence, or an invalid provider response leads to manual entry. The tool stops if it cannot verify the full set of changes, for example if the index exceeds its size limit.
 - The tool treats provider output as text and never executes it as a shell command, Git argument, or instruction. AI features use the Codex or Claude Code CLI with your account. Communication, billing, and data retention depend on the CLI and account settings.
