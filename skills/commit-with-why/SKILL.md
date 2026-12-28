@@ -41,11 +41,32 @@ git --no-optional-locks --no-pager --no-replace-objects \
   --unified=2 --no-indent-heuristic --
 ```
 
-Inspect the full staged text of each matching document with
-`git --no-replace-objects cat-file blob :path/to/document`. The CLI
-matches paths such as `docs/architecture_overview.md` even outside a
-design directory. Check the `designDoc` path rules in the installed
-version's `git.go`. If in doubt, inspect every staged text file.
+Read the full staged text of every matching document. Paths such as
+`docs/architecture_overview.md` can match outside a design directory.
+Check `designDoc` in the installed version's `git.go` for exact rules.
+
+This Bash example lists a superset of the documents by extension. It
+passes NUL-delimited paths from Git directly to the index lookup. Never
+paste a filename from the diff into a shell command.
+
+```bash
+(
+  set -o pipefail
+  git --no-pager --no-replace-objects -c core.fsmonitor=false diff --cached \
+    --name-only -z --no-renames --diff-filter=AMT --ita-invisible-in-index \
+    --no-ext-diff --no-textconv --no-relative -- \
+    ':(icase)*.md' ':(icase)*.mdx' ':(icase)*.rst' ':(icase)*.adoc' \
+    ':(icase)*.txt' ':(icase)*.markdown' |
+  while IFS= read -r -d '' path; do
+    printf '\n%q\n' "$path"
+    git --no-replace-objects -c core.fsmonitor=false cat-file blob ":0:$path" || exit 1
+  done
+)
+```
+
+Compare the output with the staged paths. A document may contain lines
+outside the diff. If the command fails or you cannot verify every input,
+decline transmission.
 
 The CLI captures its input before it asks to send. If HEAD or the index
 changes, decline the prompt and exit. Inspect the new diff and staged
