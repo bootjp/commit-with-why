@@ -50,23 +50,29 @@ If a new terminal cannot find the command, add the `export PATH` line to your sh
 
 ### Preview a commit message
 
-Stage at least one change in a Git repository, then run:
+Stage the changes you intend to commit. If the change includes a design
+document, stage it too so the provider can cite the reason.
 
 ```sh
-git commit-with-why --provider=manual --dry-run
+git commit-with-why --provider=codex --dry-run
 ```
 
-Enter a reason to see the proposed commit message, as in the example above. This command runs locally and leaves the changes staged. If you start with no staged changes, the command previews your file selection and exits.
+Use `--provider=claude` for Claude Code. Even a dry run can send the staged
+diff and matching documents after you consent. [Check the quote and the
+suggested reason](#use-ai-with-a-design-document) before accepting. If no
+document qualifies, the CLI asks for a reason directly. With an empty index,
+it previews your file selection and exits.
 
-To commit, run the same command without `--dry-run`. Enter the reason, then enter `y` at the final confirmation. Enter `e` to edit the reason or press Enter on an empty line to cancel.
+To commit, run the same command without `--dry-run`. Review the new proposal
+and press `y` at the final commit prompt, `e` to edit or Enter to cancel.
 
 ### Sign off a commit
 
 If the project requires a Developer Certificate of Origin (DCO), read its terms before signing off. Use `--signoff` or `-s` to preview the reason and the `Signed-off-by` trailer together.
 
 ```sh
-git commit-with-why --provider=manual --signoff --dry-run
-git commit-with-why --provider=manual -s
+git commit-with-why --provider=codex --signoff --dry-run
+git commit-with-why --provider=codex -s
 ```
 
 Check the name and email before confirming. Git uses the committer identity for the trailer, which can differ from the author. A DCO sign-off is separate from a GPG or SSH signature. If `git commit-with-why -h` omits `-signoff`, [build from source](#build-from-source) with a revision that supports it.
@@ -81,7 +87,7 @@ Use `--global` for a user-wide default. A local Git boolean overrides the global
 
 ## Agent skill
 
-The [commit-with-why skill](skills/commit-with-why/SKILL.md) guides an agent through reviewing the staged changes, explaining the reason and checking the resulting commit. Copy the `skills/commit-with-why` directory into your agent's skills directory. Install the CLI separately and make sure `git commit-with-why -h` works in the agent's shell.
+The [commit-with-why skill](skills/commit-with-why/SKILL.md) guides an agent through reviewing the staged changes, checking a provider's citation and verifying the commit. If the design was committed separately, the agent can use it to compose the reason at the prompt. Copy the `skills/commit-with-why` directory into your agent's skills directory. Install the CLI separately and make sure `git commit-with-why -h` works in the agent's shell.
 
 Example request: “Use `$commit-with-why` to preview why the staged change is needed. Check the DCO sign-off and stop before committing.”
 

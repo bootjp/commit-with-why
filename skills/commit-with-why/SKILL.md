@@ -1,6 +1,6 @@
 ---
 name: commit-with-why
-description: Preview or create a Git commit with git commit-with-why when the user or repository asks for it. Ground the reason in the task and staged changes, and verify any required DCO sign-off.
+description: Use git commit-with-why when a user or repository requests it. Preview or create a commit, check a provider's suggested reason against the evidence, and verify any required DCO sign-off.
 ---
 
 # Commit With Why
@@ -29,24 +29,40 @@ a commit when the user authorized it.
 
 ## Preview and commit
 
-Use manual mode to keep the diff and reason local. Add `--signoff` to both
-commands when appropriate. The Git setting `commit-with-why.signoff` can also
-enable it. If a preview shows an unexpected sign-off, resolve it before committing.
+Use the provider requested by the user or project. The examples use Codex.
+For Claude Code, substitute `--provider=claude`. Add `--signoff` when required
+or requested. Check the preview even if `commit-with-why.signoff` is set.
 
 ```sh
-git commit-with-why --provider=manual --dry-run
+git commit-with-why --provider=codex --dry-run
 ```
 
-Enter the reason at the prompt. Check the staged paths, proposed message and
-any trailer. For an authorized commit, run the following command and enter the
-same reason again.
+Respond to the prompt you actually see. Sending evidence and creating a
+commit are separate decisions.
+
+- **Send evidence.** Even a dry run can send the staged diff and the full
+  staged text of matching design documents. Check each with
+  `git show :path/to/document` from the repository root. Answer `y` only
+  when sharing that content with this provider is authorized. Otherwise
+  decline. A translation prompt sends only the reason and also needs consent.
+- **Check a suggestion.** Compare the quotation with the staged document
+  and the change. Choose `1` if the quote supports the reason and the subject
+  fits the project, `2` to write a better subject, or `3` to cancel.
+- **Supply a reason.** If the CLI asks directly, derive the subject from the
+  request, failing test or approved design. A design committed earlier can
+  guide you even though the CLI only checks staged documents. Keep unrelated
+  files out of the index.
+
+For a preview request, stop here. For an authorized commit, run the command
+below and apply the same checks. A separate dry run is optional. A second
+provider call can give a different answer.
 
 ```sh
-git commit-with-why --provider=manual
+git commit-with-why --provider=codex
 ```
 
-Read the actual prompts. Confirm with `y` only at the final commit prompt
-after checking the preview. Use `e` to edit or a blank line to cancel.
+At the final commit prompt, check the paths, reason and sign-off before
+confirming with `y`. Use `e` to edit or a blank line to cancel.
 If a hook fails or the branch, index or identity changes, inspect the cause
 and review the staged changes again before retrying.
 

@@ -50,23 +50,23 @@ git commit-with-why -h
 
 ### 変更理由をプレビューする
 
-変更を1件以上ステージしたリポジトリで、次のコマンドを実行します。
+コミットする変更をステージします。変更に設計文書が含まれる場合は、一緒にステージすると、プロバイダーがその文書から変更理由の根拠を引用できます。
 
 ```sh
-git commit-with-why --provider=manual --dry-run
+git commit-with-why --provider=codex --dry-run
 ```
 
-理由を入力すると、冒頭の例のようにコミットメッセージ案が表示されます。このコマンドは外部サービスへの送信もコミットも行いません。ステージ済みの変更がない場合は、ファイルの選択結果を表示して終了します。
+Claude Code を使う場合は `--provider=claude` を指定します。`--dry-run` でも送信に同意すると、ステージ済みの差分と該当する設計文書の全文をプロバイダーに渡します。[引用と理由案を確認](#ai-で設計文書を参照する)してから採用してください。対象の文書がない場合は、理由の入力を求められます。ステージ済みの変更がない場合は、ファイルの選択結果を表示して終了します。
 
-コミットするには、同じコマンドから `--dry-run` を外して実行します。理由を入力し、最終確認で `y` を入力します。書き直すには `e`、取り消すには何も入力せずに Enter を押します。
+コミットするには、同じコマンドから `--dry-run` を外して実行します。改めて理由案を確認し、コミットの最終確認で `y` を入力します。書き直すには `e`、取り消すには何も入力せずに Enter を押します。
 
 ### コミットにサインオフを付ける
 
 Developer Certificate of Origin（DCO）への同意が必要なプロジェクトでは、内容を読んでからサインオフしてください。`--signoff` または `-s` を付けると、変更理由と一緒に `Signed-off-by` をプレビューできます。
 
 ```sh
-git commit-with-why --provider=manual --signoff --dry-run
-git commit-with-why --provider=manual -s
+git commit-with-why --provider=codex --signoff --dry-run
+git commit-with-why --provider=codex -s
 ```
 
 確定する前に氏名とメールアドレスを確認してください。Git はサインオフにコミッターの情報を使います。作者とコミッターが異なる場合は注意してください。サインオフと GPG や SSH による署名は別の仕組みです。`git commit-with-why -h` に `-signoff` がなければ、対応する版を[ソースからビルド](#ソースからビルドする)してください。
@@ -81,7 +81,7 @@ git config --local commit-with-why.signoff true
 
 ## エージェント向けスキル
 
-[commit-with-why スキル](skills/commit-with-why/SKILL.md) は、ステージ内容の確認、変更理由の記入、作成したコミットの検証までを案内します。`skills/commit-with-why` ディレクトリを、利用するエージェントのスキル用ディレクトリにコピーしてください。CLI は別途インストールし、エージェントのシェルで `git commit-with-why -h` を実行できることを確認します。
+[commit-with-why スキル](skills/commit-with-why/SKILL.md) は、エージェントがステージ内容とプロバイダーの引用を確認し、作成したコミットを検証する手順をまとめたものです。設計書を先にコミットした場合は、エージェントがその内容をもとに理由を入力します。`skills/commit-with-why` ディレクトリを、利用するエージェントのスキル用ディレクトリにコピーしてください。CLI は別途インストールし、エージェントのシェルで `git commit-with-why -h` を実行できることを確認します。
 
 依頼例：「`$commit-with-why` でステージ済みの変更理由をプレビューし、DCO のサインオフを確認してください。コミットはまだ作成しないでください。」
 
