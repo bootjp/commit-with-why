@@ -50,7 +50,7 @@ git commit-with-why -h
 
 ### 変更理由をプレビューする
 
-コミットする変更をステージします。変更に設計文書が含まれる場合は、一緒にステージすると、プロバイダーがその文書から変更理由の根拠を引用できます。
+理由案を受け取るには、Codex CLI または Claude Code にログインします。コミットする変更をステージします。変更に設計文書が含まれる場合は、一緒にステージすると、プロバイダーがその文書から変更理由の根拠を引用できます。
 
 ```sh
 git commit-with-why --provider=codex --dry-run
@@ -117,7 +117,7 @@ CLI は引用がステージ済みの文書に含まれているか確認しま�
 
 ```sh
 git config --global alias.w '!f() { if [ "${1-}" != commit ]; then printf "%s\n" "Usage: git w commit [options]" >&2; return 2; fi; shift; git commit-with-why "$@"; }; f'
-git w commit --provider=manual --dry-run
+git w commit --provider=codex --dry-run
 ```
 
 `--global` の代わりに `--local` を使うと、現在のリポジトリだけに設定できます。通常のコマンドと同様、空白を含むオプション値は引用符で囲んでください。
@@ -138,10 +138,10 @@ v0.1.1 から Git の `commit-with-why.provider` で既定値を選べます。v
 git config --global commit-with-why.provider claude
 ```
 
-特定のリポジトリで手入力に切り替えるには、そのリポジトリで実行します。
+特定のリポジトリで Codex を使うには、そのリポジトリで次のコマンドを実行します。
 
 ```sh
-git config --local commit-with-why.provider manual
+git config --local commit-with-why.provider codex
 ```
 
 指定できる値は `codex`、`claude`、`manual` です。リポジトリの設定はユーザー全体の設定より優先されます。実行時に `--provider` を指定すると、その回だけ Git の設定より優先されます。どれも指定していなければ `codex` を使います。Git の設定でプロバイダーを選んだ場合も、AI に送る前に同意を求めます。

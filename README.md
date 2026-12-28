@@ -50,7 +50,8 @@ If a new terminal cannot find the command, add the `export PATH` line to your sh
 
 ### Preview a commit message
 
-Stage the changes you intend to commit. If the change includes a design
+Sign in to the Codex CLI or Claude Code to receive suggestions. Stage the
+changes you intend to commit. If the change includes a design
 document, stage it too so the provider can cite the reason.
 
 ```sh
@@ -123,7 +124,7 @@ Run `git config --show-origin --get alias.w` in your working repository to check
 
 ```sh
 git config --global alias.w '!f() { if [ "${1-}" != commit ]; then printf "%s\n" "Usage: git w commit [options]" >&2; return 2; fi; shift; git commit-with-why "$@"; }; f'
-git w commit --provider=manual --dry-run
+git w commit --provider=codex --dry-run
 ```
 
 Use `--local` in place of `--global` to set the alias for the current repository only. Quote option values that contain spaces.
@@ -144,10 +145,10 @@ To use Claude Code by default across your repositories, run the following comman
 git config --global commit-with-why.provider claude
 ```
 
-To use manual entry in a particular repository, run the following command from that repository.
+To use Codex in a particular repository, run this command there.
 
 ```sh
-git config --local commit-with-why.provider manual
+git config --local commit-with-why.provider codex
 ```
 
 Accepted values are `codex`, `claude`, and `manual`. Repository settings take precedence over user-wide settings. The `--provider` flag overrides Git config for that run. If you leave both unset, Commit With Why uses `codex`. Choosing a provider in Git config still requires you to approve any request before data is sent.
