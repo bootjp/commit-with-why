@@ -104,6 +104,8 @@ To use Claude Code, sign in to its CLI and run `git commit-with-why --provider=c
 
 If you answer `y` at the send prompt, the tool sends the staged diff and the full staged text of matching documents to the selected provider. This also applies with `--dry-run`. [Inspect the provider input](skills/commit-with-why/SKILL.md#inspect-the-provider-input) before approving. The tool expands renamed files into deletions and additions, which can include text hidden by Git's usual rename summary.
 
+The tool captures the input before it asks to send. If HEAD or the index changes while the prompt is open, decline, exit and review the new input before restarting. Paths such as `docs/architecture_overview.md` can match even outside a design directory. See `designDoc` in [git.go](git.go) for the path rules.
+
 The tool checks that the quote appears in the staged version of the document. If it finds a match, review the proposed reason and quote, then choose whether to accept it, enter your own reason, or cancel. Decide whether the quote explains the change. Even if you accept the reason, the commit still requires a final confirmation.
 
 If you decline to send the data, the tool asks you to enter a reason yourself. It does the same if the provider is unavailable, supplies no evidence, or the document is too large. When the output language is English, translating a reason you typed requires separate consent. The translation request includes only the reason you entered.

@@ -41,9 +41,15 @@ git --no-optional-locks --no-pager --no-replace-objects \
   --unified=2 --no-indent-heuristic --
 ```
 
-Also inspect the full staged version of each matching design document
-with `git --no-replace-objects cat-file blob :path/to/document`. The CLI
-can include lines outside the diff. If the index changes, repeat the check.
+Inspect the full staged text of each matching document with
+`git --no-replace-objects cat-file blob :path/to/document`. The CLI
+matches paths such as `docs/architecture_overview.md` even outside a
+design directory. Check the `designDoc` path rules in the installed
+version's `git.go`. If in doubt, inspect every staged text file.
+
+The CLI captures its input before it asks to send. If HEAD or the index
+changes, decline the prompt and exit. Inspect the new diff and staged
+documents, then restart the command. Restaging cannot update an open prompt.
 
 ## Preview and commit
 
