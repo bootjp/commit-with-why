@@ -27,6 +27,24 @@ a commit when the user authorized it.
    `git var GIT_COMMITTER_IDENT` with the project's requirements. Git signs
    off as the committer. Never invent a trailer for another author.
 
+## Inspect the provider input
+
+When the CLI offers to send a diff, inspect this view from the repository
+root. Git's usual rename summary can hide an entire file that the CLI
+includes as a deletion and an addition.
+
+```sh
+git --no-optional-locks --no-pager --no-replace-objects \
+  -c core.fsmonitor=false -c core.quotePath=true diff --cached \
+  --no-ext-diff --no-textconv --no-color --no-renames --submodule=short \
+  --ignore-submodules=dirty --ita-invisible-in-index --no-relative \
+  --unified=2 --no-indent-heuristic --
+```
+
+Also inspect the full staged version of each matching design document
+with `git --no-replace-objects cat-file blob :path/to/document`. The CLI
+can include lines outside the diff. If the index changes, repeat the check.
+
 ## Preview and commit
 
 Use the provider requested by the user or project. The examples use Codex.
@@ -41,8 +59,7 @@ Respond to the prompt you actually see. Sending evidence and creating a
 commit are separate decisions.
 
 - **Send evidence.** Even a dry run can send the staged diff and the full
-  staged text of matching design documents. Check each with
-  `git show :path/to/document` from the repository root. Answer `y` only
+  staged text of matching design documents. Answer `y` only
   when sharing that content with this provider is authorized. Otherwise
   decline. A translation prompt sends only the reason and also needs consent.
 - **Check a suggestion.** Compare the quotation with the staged document

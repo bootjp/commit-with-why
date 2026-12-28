@@ -102,7 +102,7 @@ git commit-with-why --provider=codex
 
 To use Claude Code, sign in to its CLI and run `git commit-with-why --provider=claude`. If you use the same provider regularly, [set it as your default](#default-provider).
 
-If you answer `y` at the send prompt, the tool sends the staged diff and the full staged text of matching documents to the selected provider. This also applies with `--dry-run`. Review the diff and documents for information you cannot share before approving the request.
+If you answer `y` at the send prompt, the tool sends the staged diff and the full staged text of matching documents to the selected provider. This also applies with `--dry-run`. [Inspect the provider input](skills/commit-with-why/SKILL.md#inspect-the-provider-input) before approving. The tool expands renamed files into deletions and additions, which can include text hidden by Git's usual rename summary.
 
 The tool checks that the quote appears in the staged version of the document. If it finds a match, review the proposed reason and quote, then choose whether to accept it, enter your own reason, or cancel. Decide whether the quote explains the change. Even if you accept the reason, the commit still requires a final confirmation.
 
