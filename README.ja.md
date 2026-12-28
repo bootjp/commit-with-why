@@ -79,6 +79,12 @@ git config --local commit-with-why.signoff true
 
 ユーザー全体の既定値には `--global` を使います。リポジトリごとの真偽値はユーザー全体の設定より優先され、実行時のオプションが最優先です。サインオフが任意のプロジェクトでは、`--no-signoff` または `--signoff=false` でその回だけ省略できます。
 
+## エージェント向けスキル
+
+[commit-with-why スキル](skills/commit-with-why/SKILL.md) は、ステージ内容の確認、変更理由の記入、作成したコミットの検証までを案内します。`skills/commit-with-why` ディレクトリを、利用するエージェントのスキル用ディレクトリにコピーしてください。CLI は別途インストールし、エージェントのシェルで `git commit-with-why -h` を実行できることを確認します。
+
+依頼例：「`$commit-with-why` でステージ済みの変更理由をプレビューし、DCO のサインオフを確認してください。コミットはまだ作成しないでください。」
+
 ## AI で設計文書を参照する
 
 変更と一緒に `docs/adr/retry.md` などの設計文書をステージします。Codex を使うには、Codex CLI にログインして次のコマンドを実行します。

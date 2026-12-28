@@ -79,6 +79,12 @@ git config --local commit-with-why.signoff true
 
 Use `--global` for a user-wide default. A local Git boolean overrides the global value. Explicit flags take priority. Use `--no-signoff` or `--signoff=false` to omit the trailer for one commit where the project permits it.
 
+## Agent skill
+
+The [commit-with-why skill](skills/commit-with-why/SKILL.md) guides an agent through reviewing the staged changes, explaining the reason and checking the resulting commit. Copy the `skills/commit-with-why` directory into your agent's skills directory. Install the CLI separately and make sure `git commit-with-why -h` works in the agent's shell.
+
+Example request: “Use `$commit-with-why` to preview why the staged change is needed. Check the DCO sign-off and stop before committing.”
+
 ## Use AI with a design document
 
 Stage a design document such as `docs/adr/retry.md` along with your changes. To use Codex, sign in to its CLI and run the following command.
