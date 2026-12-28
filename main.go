@@ -76,16 +76,25 @@ func run(args []string, in io.Reader, out, errout io.Writer) (result error) {
 		"codex / claude / manual (set commit-with-why.provider in Git config to change the default)",
 	))
 	dry := f.Bool("dry-run", false, tr("コミットせずにプレビュー（送信に同意するとAIを呼び出します）", "Preview without committing (AI may run with consent)"))
+	signoff := f.Bool("signoff", false, tr(
+		"Git のコミッター情報で Signed-off-by を追加（既定は commit-with-why.signoff で設定）",
+		"Add a Signed-off-by trailer using Git's committer identity (default from commit-with-why.signoff)",
+	))
+	f.BoolVar(signoff, "s", false, tr("--signoff の短縮形", "Short for --signoff"))
+	noSignoff := f.Bool("no-signoff", false, tr("今回のサインオフを無効にする", "Disable sign-off for this commit"))
 	if e := f.Parse(args); e != nil {
 		return e
 	}
 	if f.NArg() != 0 {
 		return errors.New(tr("位置引数はありません", "positional arguments are not supported"))
 	}
-	explicitProvider := false
+	var explicitProvider, explicitSignoff bool
 	f.Visit(func(option *flag.Flag) {
-		if option.Name == "provider" {
+		switch option.Name {
+		case "provider":
 			explicitProvider = true
+		case "s", "signoff":
+			explicitSignoff = true
 		}
 	})
 	if !explicitProvider && rootErr == nil {
@@ -103,6 +112,30 @@ func run(args []string, in io.Reader, out, errout io.Writer) (result error) {
 	}
 	if rootErr != nil {
 		return errors.New(tr("Git の作業ツリー内で実行してください", "Run this command inside a Git working tree."))
+	}
+	if *noSignoff && *signoff {
+		return errors.New(tr("--signoff と --no-signoff は同時に使えません", "Cannot use --signoff and --no-signoff together."))
+	}
+	if !explicitSignoff && !*noSignoff {
+		configured, err := loadDefaultSignoff(root)
+		if err != nil {
+			return displayError{tr(
+				"Git 設定 commit-with-why.signoff を真偽値として読み取れません。true または false を指定してください。",
+				"Cannot read commit-with-why.signoff as a Git boolean. Set it to true or false.",
+			), err}
+		}
+		*signoff = configured
+	}
+	var trailer string
+	if *signoff {
+		var err error
+		trailer, err = signoffTrailer(root)
+		if err != nil {
+			return displayError{tr(
+				"サインオフ用の Git コミッター情報を確認できません。user.name と user.email を確認してください。",
+				"Cannot determine the Git committer for sign-off. Check user.name and user.email.",
+			), err}
+		}
 	}
 	r := bufio.NewReader(in)
 	read := func(question string) (string, error) {
@@ -218,7 +251,11 @@ func run(args []string, in io.Reader, out, errout io.Writer) (result error) {
 				}
 			}
 		}
-		fmt.Fprintf(out, tr("\nコミットメッセージ案:\n%s\n\n", "\nProposed commit message:\n%s\n\n"), reason)
+		message := reason
+		if *signoff {
+			message += "\n\n" + trailer
+		}
+		fmt.Fprintf(out, tr("\nコミットメッセージ案:\n%s\n\n", "\nProposed commit message:\n%s\n\n"), message)
 		if *dry {
 			fmt.Fprintln(out, tr("dry-run: コミットしていません。", "dry-run: no commit was created."))
 			return nil
@@ -241,7 +278,15 @@ func run(args []string, in io.Reader, out, errout io.Writer) (result error) {
 		if now.Head != s.Head || now.Index != s.Index {
 			return errors.New(tr("確認中に HEAD またはステージ内容が変わりました。再実行してください", "HEAD or the staged changes changed during confirmation. Run git commit-with-why again."))
 		}
-		cmd := exec.Command("git", "commit", "--cleanup=verbatim", "-F", "-")
+		commitArgs := []string{"commit", "--cleanup=verbatim", "-F", "-"}
+		if *signoff {
+			current, err := signoffTrailer(root)
+			if err != nil || current != trailer {
+				return errors.New(tr("サインオフの名義を再確認できません。再実行してください。", "Cannot confirm the same sign-off identity. Run git commit-with-why again."))
+			}
+			commitArgs = append(commitArgs, "--signoff")
+		}
+		cmd := exec.Command("git", commitArgs...)
 		cmd.Stdin = strings.NewReader(reason + "\n")
 		cmd.Stdout = out
 		cmd.Stderr = errout

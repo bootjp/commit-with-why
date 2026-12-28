@@ -74,6 +74,32 @@ func gitStatus(err error) int {
 	return -1
 }
 
+func loadDefaultSignoff(root string) (bool, error) {
+	const key = "commit-with-why.signoff"
+	out, err := gitRead(root, 16, "config", "--bool", "--get", key)
+	if gitStatus(err) == 1 {
+		return false, nil // Unset.
+	}
+	if err != nil {
+		return false, fmt.Errorf("read git config %s as a boolean: %w", key, err)
+	}
+	return string(bytes.TrimSpace(out)) == "true", nil
+}
+
+// git var includes the commit time and zone after the closing email bracket.
+// Use the identity only for the preview. Git writes the actual trailer.
+func signoffTrailer(root string) (string, error) {
+	out, err := gitRead(root, 16<<10, "var", "GIT_COMMITTER_IDENT")
+	if err != nil {
+		return "", err
+	}
+	end := bytes.LastIndexByte(out, '>')
+	if end < 0 {
+		return "", errors.New("invalid GIT_COMMITTER_IDENT")
+	}
+	return "Signed-off-by: " + string(out[:end+1]), nil
+}
+
 var objectID = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
 func gitIdentity(dir string) (head, index string, entries map[string]string, err error) {

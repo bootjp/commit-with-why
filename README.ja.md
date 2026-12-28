@@ -60,6 +60,25 @@ git commit-with-why --provider=manual --dry-run
 
 コミットするには、同じコマンドから `--dry-run` を外して実行します。理由を入力し、最終確認で `y` を入力します。書き直すには `e`、取り消すには何も入力せずに Enter を押します。
 
+### コミットにサインオフを付ける
+
+Developer Certificate of Origin（DCO）への同意が必要なプロジェクトでは、内容を読んでからサインオフしてください。`--signoff` または `-s` を付けると、変更理由と一緒に `Signed-off-by` をプレビューできます。
+
+```sh
+git commit-with-why --provider=manual --signoff --dry-run
+git commit-with-why --provider=manual -s
+```
+
+確定する前に氏名とメールアドレスを確認してください。Git はサインオフにコミッターの情報を使います。作者とコミッターが異なる場合は注意してください。サインオフと GPG や SSH による署名は別の仕組みです。`git commit-with-why -h` に `-signoff` がなければ、対応する版を[ソースからビルド](#ソースからビルドする)してください。
+
+既定ではサインオフを付けません。このリポジトリで毎回付けるには、次のコマンドを実行します。
+
+```sh
+git config --local commit-with-why.signoff true
+```
+
+ユーザー全体の既定値には `--global` を使います。リポジトリごとの真偽値はユーザー全体の設定より優先され、実行時のオプションが最優先です。サインオフが任意のプロジェクトでは、`--no-signoff` または `--signoff=false` でその回だけ省略できます。
+
 ## AI で設計文書を参照する
 
 変更と一緒に `docs/adr/retry.md` などの設計文書をステージします。Codex を使うには、Codex CLI にログインして次のコマンドを実行します。
@@ -148,12 +167,12 @@ mkdir -p "$config_dir"
 ## 実装・制約
 
 - Go モジュール名は `commit-with-why` です。実装には Go の標準ライブラリだけを使います。
-- 新規コミットには Git のフックと署名設定が適用されます。既存コミットの変更（amend）、push、`git commit` へのオプション指定には Git を直接使ってください。CLI 自身のオプションは `git commit-with-why -h` で確認できます。
+- 新規コミットには Git のフックと署名設定が適用されます。既存コミットの変更（amend）、push、`git commit-with-why -h` にないオプションの指定には Git を直接使ってください。
 - 根拠文書の例は `docs/adr/retry.md`、`docs/design/cache.md`、`RFC-storage.md`、`設計.md` です。対象パスの判定は [`git.go`](git.go) の `designDoc` を参照してください。根拠に使うのは変更をステージ済みの文書です。
 - 差分と文書は Git のインデックスとオブジェクトから取得します。文書は通常ファイルに限ります。差分が大きすぎる場合や文書を読み取れない場合、AI の出力に根拠がないか出力形式が正しくない場合は手入力に戻ります。インデックスが上限を超えるなど、対象全体を検証できない場合は停止します。
 - モデルの出力をシェル、Git 引数、操作指示として実行しません。CLI にはログイン済みの Codex または Claude Code を使用します。サービスとの通信・課金・情報保持は各 CLI / アカウントの設定に従います。
 - 最終確認時に HEAD・ブランチ・インデックスを再照合し、食い違えば中止します。Git がインデックスをロックするのは再照合の後です。同じ作業ツリーで並行してステージやコミットをしないでください。
-- コミットには `git commit --cleanup=verbatim -F -` を使います。フックが拒否した場合はエラーで終了し、フックのスキップや再試行はしません。フックによる変更は通常の Git と同様です。
+- コミットには `git commit --cleanup=verbatim -F -` を使います。サインオフが有効な場合、プレビュー時の名義を再確認し、Git に `--signoff` を渡します。フックが拒否した場合はエラーで終了し、フックのスキップや再試行はしません。フックによる変更は通常の Git と同様です。
 
 ## 開発
 
@@ -163,8 +182,9 @@ Git と Go 1.21 以降を用意し、ソースのディレクトリから実行�
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-GOBIN="$HOME/.local/bin" go install -trimpath .
+go build -trimpath -o "$HOME/.local/bin/git-commit-with-why" .
 export PATH="$HOME/.local/bin:$PATH"
+git commit-with-why -h
 ```
 
 ### テスト

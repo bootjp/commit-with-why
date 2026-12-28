@@ -60,6 +60,25 @@ Enter a reason to see the proposed commit message, as in the example above. This
 
 To commit, run the same command without `--dry-run`. Enter the reason, then enter `y` at the final confirmation. Enter `e` to edit the reason or press Enter on an empty line to cancel.
 
+### Sign off a commit
+
+If the project requires a Developer Certificate of Origin (DCO), read its terms before signing off. Use `--signoff` or `-s` to preview the reason and the `Signed-off-by` trailer together.
+
+```sh
+git commit-with-why --provider=manual --signoff --dry-run
+git commit-with-why --provider=manual -s
+```
+
+Check the name and email before confirming. Git uses the committer identity for the trailer, which can differ from the author. A DCO sign-off is separate from a GPG or SSH signature. If `git commit-with-why -h` omits `-signoff`, [build from source](#build-from-source) with a revision that supports it.
+
+Sign-off is off by default. To enable it for this repository, run the following command.
+
+```sh
+git config --local commit-with-why.signoff true
+```
+
+Use `--global` for a user-wide default. A local Git boolean overrides the global value. Explicit flags take priority. Use `--no-signoff` or `--signoff=false` to omit the trailer for one commit where the project permits it.
+
 ## Use AI with a design document
 
 Stage a design document such as `docs/adr/retry.md` along with your changes. To use Codex, sign in to its CLI and run the following command.
@@ -148,12 +167,12 @@ mkdir -p "$config_dir"
 ## Implementation and limits
 
 - The Go module is `commit-with-why`. The implementation uses only the Go standard library.
-- New commits honor your Git hooks and signing settings. Use Git directly to amend a commit, push, or pass options to `git commit`. To see this CLI's options, run `git commit-with-why -h`.
+- New commits honor your Git hooks and signing settings. Use Git directly to amend a commit, push, or pass options beyond those listed in `git commit-with-why -h`.
 - Eligible document paths include `docs/adr/retry.md`, `docs/design/cache.md`, `RFC-storage.md`, and `設計.md`. See `designDoc` in [`git.go`](git.go) for the path rules. Only documents with staged changes can serve as evidence.
 - The tool reads the diff and documents from the Git index and object database. Documents must be regular files. An oversized diff, an unreadable document, missing evidence, or an invalid provider response leads to manual entry. The tool stops if it cannot verify the full set of changes, for example if the index exceeds its size limit.
 - The tool treats provider output as text and never executes it as a shell command, Git argument, or instruction. AI features use the Codex or Claude Code CLI with your account. Communication, billing, and data retention depend on the CLI and account settings.
 - On final confirmation, the tool rechecks HEAD, the branch, and the index. It cancels the commit if any of them changed. Git locks the index after this check, so avoid staging or committing concurrently in the same working tree.
-- The tool runs `git commit --cleanup=verbatim -F -`. If a hook refuses the commit, the command returns an error without skipping the hook or retrying. Changes made by hooks follow normal Git behavior.
+- The tool runs `git commit --cleanup=verbatim -F -`. With sign-off enabled, it rechecks the previewed committer identity and passes `--signoff` to Git. If a hook refuses the commit, the command returns an error without skipping the hook or retrying. Changes made by hooks follow normal Git behavior.
 
 ## Development
 
@@ -163,8 +182,9 @@ With Git and Go 1.21 or later installed, run these commands from the source dire
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-GOBIN="$HOME/.local/bin" go install -trimpath .
+go build -trimpath -o "$HOME/.local/bin/git-commit-with-why" .
 export PATH="$HOME/.local/bin:$PATH"
+git commit-with-why -h
 ```
 
 ### Tests
