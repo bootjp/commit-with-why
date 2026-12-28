@@ -105,12 +105,16 @@ provider call can give a different answer.
 git commit-with-why --provider=codex
 ```
 
-At the final commit prompt, check the paths, reason and sign-off before
-confirming with `y`. Use `e` to edit or a blank line to cancel.
-If a hook fails or the branch, index or identity changes, inspect the cause
-and review the staged changes again before retrying.
+At the final commit prompt, check the paths, reason and sign-off. Record
+the current HEAD or note that this will be the first commit. Save the
+reviewed index's tree ID with `git write-tree` before confirming with `y`.
+Use `e` to edit the subject or a blank line to cancel.
 
-Cancellation can exit successfully. Verify that HEAD advanced and check
-`git show -1 --format=full --name-status` and `git status --short`. Confirm
-the committed paths, reason and any required `Signed-off-by` trailer.
+Cancellation can exit successfully. Verify that HEAD advanced or that
+the first commit exists. Compare `git rev-parse --verify "HEAD^{tree}"`
+with the saved ID. A hook can stage another hunk in the same file without
+changing the list of paths. Check `git show -1 --format=full --name-status`
+and `git status --short` for the paths, reason and any required
+`Signed-off-by` trailer. If a hook fails or any check disagrees, inspect
+the result before retrying. Git may already have created a commit.
 Publishing or rewriting history requires separate authorization.
