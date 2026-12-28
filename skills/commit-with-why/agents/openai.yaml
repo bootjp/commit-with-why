@@ -1,0 +1,4 @@
+interface:
+  display_name: "Commit With Why"
+  short_description: "Preview staged changes and record why they matter"
+  default_prompt: "Use $commit-with-why to review the staged changes and preview a reason that follows the project’s sign-off policy."
