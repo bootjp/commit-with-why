@@ -7,8 +7,8 @@ class CommitWithWhy < Formula
   depends_on :macos
 
   on_arm do
-    url "https://github.com/bootjp/commit-with-why/releases/download/v0.1.1/commit-with-why-macos-arm64.tar.gz"
-    sha256 "0b4dc7bf0eba677fb3c5a098bd7c463892787de4fe4a21d450009d1e3a21827c"
+    url "https://github.com/bootjp/commit-with-why/archive/refs/tags/v0.1.2.tar.gz"
+    sha256 "2e742f2075a8cdcfdcad39d99b6d8cef0754076aa63d878b28e735a8959d250e"
   end
 
   on_intel do
